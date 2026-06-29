@@ -1,48 +1,262 @@
-const https = require("https");
-const fs = require("fs");
-require("dotenv").config();
-const path = require("path");
-const passport = require("passport");
-const { Strategy } = require("passport-google-oauth20");
+// const https = require("https");
+// const helmet = require("helmet");
+// const express = require("express");
+// const fs = require("fs");
+// const path = require("path");
+// const passport = require("passport");
+// const cookieSession = require("cookie-session");
+// const { Strategy } = require("passport-google-oauth20");
 
+// require("dotenv").config();
+
+// const app = express();
+
+// const PORT = process.env.PORT || 3000;
+
+// // =====================
+// // Google OAuth Config
+// // =====================
+
+// const OAUTH_OPTIONS = {
+//   clientID: process.env.CLIENT_ID,
+//   clientSecret: process.env.CLIENT_SECRET,
+//   callbackURL: "https://localhost:3000/auth/google/callback",
+// };
+
+// // =====================
+// // Passport Config
+// // =====================
+
+// function verifyCallback(accessToken, refreshToken, profile, done) {
+//   console.log("Google Profile:");
+
+//   console.log(profile);
+
+//   return done(null, profile);
+// }
+
+// passport.use(new Strategy(OAUTH_OPTIONS, verifyCallback));
+
+// // Save user to session
+// passport.serializeUser((user, done) => {
+//   done(null, user);
+// });
+
+// // Restore user from session
+// passport.deserializeUser((id, done) => {
+//   done(null, id);
+// });
+
+// // =====================
+// // Middleware
+// // =====================
+
+// app.use(helmet());
+
+// app.use(
+//   cookieSession({
+//     name: "session",
+//     keys: [process.env.COOKIE_KEY_1, process.env.COOKIE_KEY_2],
+
+//     maxAge: 24 * 60 * 60 * 1000,
+//   }),
+// );
+
+// app.use(passport.initialize());
+
+// app.use(passport.session());
+
+// // =====================
+// // Auth Middleware
+// // =====================
+
+// function checkIsLoggedIn(req, res, next) {
+//   if (!req.user) {
+//     return res.status(401).json({
+//       error: "Please log in",
+//     });
+//   }
+
+//   next();
+// }
+
+// // =====================
+// // Routes
+// // =====================
+
+// // Start Google Login
+
+// app.get(
+//   "/auth/google",
+
+//   passport.authenticate(
+//     "google",
+
+//     {
+//       scope: ["profile", "email"],
+//     },
+//   ),
+// );
+
+// // Google Callback
+
+// app.get(
+//   "/auth/google/callback",
+
+//   passport.authenticate(
+//     "google",
+
+//     {
+//       failureRedirect: "/failure",
+
+//       successRedirect: "/",
+
+//       session: true,
+//     },
+//   ),
+// );
+
+// // Logout
+
+// app.get(
+//   "/auth/logout",
+
+//   (req, res, next) => {
+//     req.logout((err) => {
+//       if (err) {
+//         return next(err);
+//       }
+
+//       res.redirect("/");
+//     });
+//   },
+// );
+
+// // Failure Page
+
+// app.get(
+//   "/failure",
+
+//   (req, res) => {
+//     res.send("Failed to login");
+//   },
+// );
+
+// // Home Page
+
+// app.get("/", (req, res) => {
+//   res.sendFile(path.join(__dirname, "public", "index.html"));
+// });
+
+// // Protected Route
+
+// app.get(
+//   "/auth/secret",
+
+//   checkIsLoggedIn,
+
+//   (req, res) => {
+//     res.send(`Welcome user ${req.user}`);
+//   },
+// );
+
+// // =====================
+// // HTTPS Server
+// // =====================
+
+// const server = https.createServer(
+//   {
+//     key: fs.readFileSync("key.pem"),
+
+//     cert: fs.readFileSync("cert.pem"),
+//   },
+
+//   app,
+// );
+
+// server.listen(PORT, () => {
+//   console.log(`Server running on https://localhost:${PORT}`);
+// });
+
+const https = require("https");
 const helmet = require("helmet");
 const express = require("express");
+const fs = require("fs");
+const path = require("path");
+const passport = require("passport");
+const session = require("express-session");
+const { Strategy } = require("passport-google-oauth20");
 
+require("dotenv").config();
+
+const app = express();
 const PORT = process.env.PORT || 3000;
-const config = {
-  CLIENT_ID: process.env.CLIENT_ID,
-  CLIENT_SECRET: process.env.CLIENT_SECRET,
-};
 
+// =====================
+// Google OAuth Config
+// =====================
 const OAUTH_OPTIONS = {
   clientID: process.env.CLIENT_ID,
   clientSecret: process.env.CLIENT_SECRET,
   callbackURL: "https://localhost:3000/auth/google/callback",
 };
 
-function virfayCallback(accessToken, refreshToken, profile, done) {
-  console.log("Google profile  ", profile);
+// =====================
+// Passport Config
+// =====================
+
+function verifyCallback(accessToken, refreshToken, profile, done) {
+  console.log("Google Profile:", profile);
   return done(null, profile);
 }
 
-passport.use(new Strategy(OAUTH_OPTIONS, virfayCallback));
+passport.use(new Strategy(OAUTH_OPTIONS, verifyCallback));
 
-const app = express();
+// Store user in session
+passport.serializeUser((user, done) => {
+  done(null, user);
+});
+
+// Restore user from session
+passport.deserializeUser((user, done) => {
+  done(null, user);
+});
+
+// =====================
+// Middleware
+// =====================
+
 app.use(helmet());
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "my_secret_key",
+    resave: false,
+    saveUninitialized: false,
+  }),
+);
+
 app.use(passport.initialize());
+app.use(passport.session());
 
-function chickIsLogin(req, res, next) {
-  const isLogIn = true;
+// =====================
+// Auth Middleware
+// =====================
 
-  if (!isLogIn) {
+function checkIsLoggedIn(req, res, next) {
+  if (!req.user) {
     return res.status(401).json({
-      error: "You must log in",
+      error: "Please log in",
     });
   }
-
   next();
 }
 
+// =====================
+// Routes
+// =====================
+
+// Start Google Login
 app.get(
   "/auth/google",
   passport.authenticate("google", {
@@ -50,33 +264,42 @@ app.get(
   }),
 );
 
+// Google Callback
 app.get(
   "/auth/google/callback",
   passport.authenticate("google", {
     failureRedirect: "/failure",
     successRedirect: "/",
-    session: false,
   }),
 );
+
+// Logout
 app.get("/auth/logout", (req, res, next) => {
   req.logout((err) => {
-    if (err) {
-      return next(err);
-    }
-
+    if (err) return next(err);
     res.redirect("/");
   });
 });
 
-app.get("/failure", (req, res) => res.send("Failed to log in!"));
+// Failure page
+app.get("/failure", (req, res) => {
+  res.send("Failed to login");
+});
 
+// Home page
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.get("/secrit", chickIsLogin, (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+// Protected route
+app.get("/auth/secret", checkIsLoggedIn, (req, res) => {
+  res.send(`Welcome user: ${req.user.displayName}`);
 });
+
+// =====================
+// HTTPS Server
+// =====================
+
 const server = https.createServer(
   {
     key: fs.readFileSync("key.pem"),
@@ -86,5 +309,5 @@ const server = https.createServer(
 );
 
 server.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log(`Server running on https://localhost:${PORT}`);
 });
